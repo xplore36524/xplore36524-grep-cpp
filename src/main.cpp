@@ -5,6 +5,9 @@ bool match_pattern(const std::string& input_line, const std::string& pattern) {
     if (pattern.length() == 1) {
         return input_line.find(pattern) != std::string::npos;
     }
+    if (pattern.length() == 2 && pattern[0] == '\\') {
+        return input_line.find(pattern[1]) != std::string::npos;
+    }
     else {
         throw std::runtime_error("Unhandled pattern " + pattern);
     }
@@ -36,8 +39,10 @@ int main(int argc, char* argv[]) {
     
     try {
         if (match_pattern(input_line, pattern)) {
+            // std::cout << "0" << std::endl;
             return 0;
         } else {
+            // std::cout << "1" << std::endl;
             return 1;
         }
     } catch (const std::runtime_error& e) {
