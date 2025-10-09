@@ -18,6 +18,15 @@ bool match_pattern(const std::string& input_line, const std::string& pattern) {
         }
         return false;
     }
+    else if(pattern[0]=='[' && pattern.back()==']') {
+        std::string char_class = pattern.substr(1, pattern.length() - 2);
+        for (char c : input_line) {
+            if (char_class.find(c) != std::string::npos) {
+                return true;
+            }
+        }
+        return false;
+    }
     else if (pattern.length() == 1) {
         return input_line.find(pattern) != std::string::npos;
     }
