@@ -1,47 +1,116 @@
 #include <iostream>
 #include <string>
 
+bool contains_char_within(const std::string& input_line, char min, char max) {
+    for (const char& c : input_line) {
+        if (c >= min && c <= max) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool contains_char(const std::string& input_line, char finding) {
+    for (const char& c : input_line) {
+        if (c == finding) {
+            return true;
+        }
+    }
+    return false;
+}
+
+int count_char(const std::string& input_line, char counting) {
+    int count = 0;
+    for (const char& c : input_line) {
+        if (c == counting) count++;
+    }
+    return count;
+}
+
+int find_next_char(const std::string& string, int startIndex, char finding) {
+    for (int i = startIndex; i < string.length(); i++) {
+        if (string[i] == finding) return i;
+    }
+    return -1;
+}
+
+bool is_digit(char c) {
+    return (c >= '0' && c <= '9');
+}
+
+bool is_alphanum(char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+}
+
 bool match_pattern(const std::string& input_line, const std::string& pattern) {
-    if (pattern == "\\d") {
-        for (char c : input_line) {
-            if (c >= '0' && c <= '9') {
-                return true;
+
+    int pattern_index = 0;
+    int max_pattern_index = 0;
+
+    int curr_start = 0;
+
+    for (int input_index = 0; input_index < input_line.length(); input_index++) {
+        char ic = input_line[input_index];
+        if (pattern[pattern_index] == '\\') {
+            if (pattern[pattern_index + 1] == 'd') {
+                if (is_digit(ic)) {
+                    pattern_index += 2;
+                } else {
+                    pattern_index = 0;
+                    curr_start++;
+                    input_index = curr_start;
+                }
+            } else if (pattern[pattern_index + 1] == 'w') {
+                if (is_alphanum(ic)) {
+                    pattern_index += 2;
+                } else {
+                    pattern_index = 0;
+                    curr_start++;
+                    input_index = curr_start;
+                }
+            }
+        } else if (pattern[pattern_index] == '[') {
+            int end_index = find_next_char(pattern, pattern_index, ']');
+            if (end_index == -1) {
+                throw std::runtime_error("Pattern group doesn't end");
+            }
+            int start_index = pattern_index + 1;
+            bool negative = false;
+            if (pattern[pattern_index + 1] == '^') {
+                start_index++;
+                negative = true;
+            }
+
+            bool found = false;
+            for (int i = start_index; i < end_index; i++) {
+                if (ic == pattern[i]) {
+                    found = true;
+                }
+            }
+
+            if (found != negative) {
+                pattern_index = end_index + 1;
+            } else {
+                pattern_index = 0;
+                curr_start++;
+                input_index = curr_start;
+            }
+        } else {
+            if (ic == pattern[pattern_index]) {
+                pattern_index++;
+            } else {
+                pattern_index = 0;
+                curr_start++;
+                input_index = curr_start;
             }
         }
-        return false;
-    }
-    else if(pattern == "\\w") {
-        for (char c : input_line) {
-            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_') {
-                return true;
-            }
+
+        if (pattern_index > max_pattern_index) {
+            max_pattern_index = pattern_index;
         }
-        return false;
     }
-    else if(pattern[0]=='[' && pattern.back()==']' && pattern[1]=='^') {
-        std::string char_class = pattern.substr(2, pattern.length() - 3);
-        for (char c : input_line) {
-            if (char_class.find(c) == std::string::npos) {
-                return true;
-            }
-        }
-        return false;
-    }
-    else if(pattern[0]=='[' && pattern.back()==']') {
-        std::string char_class = pattern.substr(1, pattern.length() - 2);
-        for (char c : input_line) {
-            if (char_class.find(c) != std::string::npos) {
-                return true;
-            }
-        }
-        return false;
-    }
-    else if (pattern.length() == 1) {
-        return input_line.find(pattern) != std::string::npos;
-    }
-    else {
-        throw std::runtime_error("Unhandled pattern " + pattern);
-    }
+
+    return max_pattern_index == pattern.length();
 }
 
 int main(int argc, char* argv[]) {
