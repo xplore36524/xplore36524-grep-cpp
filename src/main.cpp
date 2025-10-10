@@ -1,116 +1,61 @@
 #include <iostream>
+#include <algorithm>
+#include <vector>
 #include <string>
 
-bool contains_char_within(const std::string& input_line, char min, char max) {
-    for (const char& c : input_line) {
-        if (c >= min && c <= max) {
-            return true;
-        }
-    }
-    return false;
+std::string pop_head(const std::string& text, int amount = 1) {
+    return text.substr(amount, text.length() - amount);
 }
 
-bool contains_char(const std::string& input_line, char finding) {
-    for (const char& c : input_line) {
-        if (c == finding) {
-            return true;
-        }
-    }
-    return false;
-}
+bool match_here(const std::string& text, const std::string& pattern) {
+    if (pattern.empty()) return true;
+    if (text.empty()) return false;
 
-int count_char(const std::string& input_line, char counting) {
-    int count = 0;
-    for (const char& c : input_line) {
-        if (c == counting) count++;
-    }
-    return count;
-}
+    if (pattern.at(0) == '\\') {
+        if (pattern.size() < 2)
+            throw std::runtime_error("Dangling escape character");
 
-int find_next_char(const std::string& string, int startIndex, char finding) {
-    for (int i = startIndex; i < string.length(); i++) {
-        if (string[i] == finding) return i;
-    }
-    return -1;
-}
-
-bool is_digit(char c) {
-    return (c >= '0' && c <= '9');
-}
-
-bool is_alphanum(char c) {
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
-}
-
-bool match_pattern(const std::string& input_line, const std::string& pattern) {
-
-    int pattern_index = 0;
-    int max_pattern_index = 0;
-
-    int curr_start = 0;
-
-    for (int input_index = 0; input_index < input_line.length(); input_index++) {
-        char ic = input_line[input_index];
-        if (pattern[pattern_index] == '\\') {
-            if (pattern[pattern_index + 1] == 'd') {
-                if (is_digit(ic)) {
-                    pattern_index += 2;
-                } else {
-                    pattern_index = 0;
-                    curr_start++;
-                    input_index = curr_start;
-                }
-            } else if (pattern[pattern_index + 1] == 'w') {
-                if (is_alphanum(ic)) {
-                    pattern_index += 2;
-                } else {
-                    pattern_index = 0;
-                    curr_start++;
-                    input_index = curr_start;
-                }
-            }
-        } else if (pattern[pattern_index] == '[') {
-            int end_index = find_next_char(pattern, pattern_index, ']');
-            if (end_index == -1) {
-                throw std::runtime_error("Pattern group doesn't end");
-            }
-            int start_index = pattern_index + 1;
-            bool negative = false;
-            if (pattern[pattern_index + 1] == '^') {
-                start_index++;
-                negative = true;
-            }
-
-            bool found = false;
-            for (int i = start_index; i < end_index; i++) {
-                if (ic == pattern[i]) {
-                    found = true;
-                }
-            }
-
-            if (found != negative) {
-                pattern_index = end_index + 1;
-            } else {
-                pattern_index = 0;
-                curr_start++;
-                input_index = curr_start;
-            }
+        if (pattern.at(1) == 'd') {
+            return std::isdigit(text.at(0)) && match_here(pop_head(text), pop_head(pattern, 2));
+        } else if (pattern.at(1) == 'w') {
+            return (std::isalnum(text.at(0)) || text.at(0) == '_') && match_here(pop_head(text), pop_head(pattern, 2));
         } else {
-            if (ic == pattern[pattern_index]) {
-                pattern_index++;
-            } else {
-                pattern_index = 0;
-                curr_start++;
-                input_index = curr_start;
-            }
-        }
-
-        if (pattern_index > max_pattern_index) {
-            max_pattern_index = pattern_index;
+            throw std::runtime_error("Unhandled escape sequence");
         }
     }
+    else if (pattern.at(0) == '[') {
+        int i = 1;
+        std::vector<char> match_chars;
+        while (i < pattern.size() && pattern.at(i) != ']') {
+            match_chars.push_back(pattern.at(i));
+            i++;
+        }
+        if (i >= pattern.size())
+            throw std::runtime_error("Unterminated character class");
 
-    return max_pattern_index == pattern.length();
+        bool neg = (pattern.size() > 1 && pattern.at(1) == '^');
+        if (neg) match_chars.erase(match_chars.begin());
+
+        bool found = std::find(match_chars.begin(), match_chars.end(), text.at(0)) != match_chars.end();
+        if (found != neg)
+            return match_here(pop_head(text), pop_head(pattern, i + 1));
+        return false;
+    }
+
+    if (!text.empty() && text.at(0) == pattern.at(0))
+        return match_here(pop_head(text), pop_head(pattern));
+    return false;
+}
+
+
+bool match_pattern(std::string& input_line, const std::string& pattern) {
+    if (pattern.at(0) == '^') return match_here(input_line, pop_head(pattern));
+    while (!input_line.empty()) {
+        if (match_here(input_line, pattern)) return true;
+        input_line = pop_head(input_line);
+    }
+    return false;
+
 }
 
 int main(int argc, char* argv[]) {
