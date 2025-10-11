@@ -13,10 +13,13 @@ bool match_here(const std::string& text, const std::string& pattern) {
         return text.empty();
     }
     if (text.empty()) return false;
-    if(pattern.size() > 1 && pattern.at(1) == '?') {
+    if(pattern.at(0) == '.') {
+        return match_here(pop_head(text), pop_head(pattern));
+    }
+    else if(pattern.size() > 1 && pattern.at(1) == '?') {
         return match_here(text, pop_head(pattern, 2)) || match_here(pop_head(text), pop_head(pattern, 2));
     }
-    if (pattern.at(0) == '\\') {
+    else if (pattern.at(0) == '\\') {
         if (pattern.size() < 2)
             throw std::runtime_error("Dangling escape character");
 
