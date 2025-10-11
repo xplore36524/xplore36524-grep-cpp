@@ -43,6 +43,9 @@ bool match_here(const std::string& text, const std::string& pattern) {
             return match_here(pop_head(text), pop_head(pattern, i + 1));
         return false;
     }
+    else if (pattern.at(0) == '+') {
+        return match_here(text, pop_head(pattern)) || match_here(pop_head(text), pattern);
+    }
 
     if (!text.empty() && text.at(0) == pattern.at(0))
         return match_here(pop_head(text), pop_head(pattern));
