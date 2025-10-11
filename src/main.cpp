@@ -9,8 +9,10 @@ std::string pop_head(const std::string& text, int amount = 1) {
 
 bool match_here(const std::string& text, const std::string& pattern) {
     if (pattern.empty()) return true;
+    if(pattern.at(0) == '$') {
+        return text.empty();
+    }
     if (text.empty()) return false;
-
     if (pattern.at(0) == '\\') {
         if (pattern.size() < 2)
             throw std::runtime_error("Dangling escape character");
