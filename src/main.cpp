@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <vector>
 #include <string>
+#include <fstream>
 
 std::string pop_head(const std::string& text, int amount = 1) {
     return text.substr(amount, text.length() - amount);
@@ -113,12 +114,12 @@ bool match_here(const std::string& text, const std::string& pattern) {
 
         // Special case: .+ should match any sequence of 1+ chars
         if (c == '.') {
-            std::cout << ". case";
+            // std::cout << ". case";
             if (text.empty()) return false;
             // Greedy: try all possible lengths
             for (int i = text.size(); i > 0; --i) {
                 if (match_here(text.substr(i), pop_head(pattern, 2))) {
-                    std::cout << "ok";
+                    // std::cout << "ok";
                     return true;
                 }
             }
@@ -151,7 +152,7 @@ bool match_here(const std::string& text, const std::string& pattern) {
 }
 
 
-bool match_pattern(std::string& input_line, const std::string& pattern) {
+bool match_pattern(std::string input_line, const std::string& pattern) {
     if (pattern.at(0) == '^') return match_here(input_line, pop_head(pattern));
     while (!input_line.empty()) {
         if (match_here(input_line, pattern)) return true;
@@ -169,13 +170,19 @@ int main(int argc, char* argv[]) {
     // You can use print statements as follows for debugging, they'll be visible when running tests.
     std::cerr << "Logs from your program will appear here" << std::endl;
 
-    if (argc != 3) {
-        std::cerr << "Expected two arguments" << std::endl;
+    if (argc != 3 && argc != 4) {
+        std::cerr << "Expected two or three arguments" << std::endl;
         return 1;
     }
 
     std::string flag = argv[1];
     std::string pattern = argv[2];
+    // std::string filename;
+    // if (argc == 4) {
+    //     filename = argv[3];
+    //     std::cout<<filename;
+    //     // std::cerr << "Ignoring filename '" << filename << "' since reading from stdin" << std::endl;
+    // }
 
     if (flag != "-E") {
         std::cerr << "Expected first argument to be '-E'" << std::endl;
@@ -183,11 +190,25 @@ int main(int argc, char* argv[]) {
     }
 
     std::string input_line;
-    std::getline(std::cin, input_line);
-    
+    if(argc == 4) {
+        std::string filename = argv[3];
+        std::ifstream file(filename);
+        if(!file.is_open()) {
+            std::cerr << "Could not open file:" << filename << std::endl;
+            return 1;
+        }
+
+        if(!std::getline(file, input_line)) {
+            return 1;
+        }
+        file.close();
+    } else {
+        std::getline(std::cin, input_line);
+    }
+   
     try {
         if (match_pattern(input_line, pattern)) {
-            // std::cout << "0" << std::endl;
+            std::cout << input_line << std::endl;
             return 0;
         } else {
             // std::cout << "1" << std::endl;
@@ -198,3 +219,4 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 }
+
