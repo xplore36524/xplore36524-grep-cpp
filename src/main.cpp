@@ -12,24 +12,71 @@ bool match_here(const std::string& text, const std::string& pattern) {
     if(pattern.at(0) == '$') {
         return text.empty();
     }
-    if (text.empty()) return false;
-    if(pattern.at(0) == '.') {
-        return match_here(pop_head(text), pop_head(pattern));
+    if (text.empty()){
+        if(pattern.size() > 1 && (pattern.at(1) == '*' || pattern.at(1) == '?' || pattern.at(1) == '+')) {
+            return match_here(text, pop_head(pattern, 2));
+        }
+        return false;
     }
     else if(pattern.size() > 1 && pattern.at(1) == '?') {
-        return match_here(text, pop_head(pattern, 2)) || match_here(pop_head(text), pop_head(pattern, 2));
+        std::cout<<"? case";
+        if(pattern.at(0) == text.at(0) || pattern.at(0) == '.') {
+            return match_here(text, pop_head(pattern, 2)) || match_here(pop_head(text), pop_head(pattern, 2));
+        } else {
+            std::cout<<"? case2";
+            std::string after_question = pop_head(pattern, 2);
+            if(after_question.empty() || after_question.at(0) == '$' )
+                return false;
+            std::cout<<"? case3";
+            return match_here(text, pop_head(pattern, 2));
+        }
     }
     else if (pattern.at(0) == '\\') {
         if (pattern.size() < 2)
             throw std::runtime_error("Dangling escape character");
 
         if (pattern.at(1) == 'd') {
-            return std::isdigit(text.at(0)) && match_here(pop_head(text), pop_head(pattern, 2));
+            bool match1 = !text.empty() && std::isdigit(text.at(0));
+            std::string after_escape = pop_head(pattern, 2);
+
+            if(!after_escape.empty() && after_escape.at(0) == '+') {
+                std::cout << "here3";
+                if(!match1) return false;
+                // std::cout << match_here(pop_head(text), pop_head(pattern, 3));
+                return match_here(pop_head(text), pattern) || match_here(pop_head(text), pop_head(pattern, 3));
+            } else if(!after_escape.empty() && after_escape.at(0) == '?') {
+                return match_here(text, pop_head(pattern, 3)) || (match1 && match_here(pop_head(text), pop_head(pattern, 3)));
+            } else {
+                return match1 && match_here(pop_head(text), after_escape);
+            }
         } else if (pattern.at(1) == 'w') {
             return (std::isalnum(text.at(0)) || text.at(0) == '_') && match_here(pop_head(text), pop_head(pattern, 2));
         } else {
             throw std::runtime_error("Unhandled escape sequence");
         }
+    }
+    else if(pattern.at(0) == '('){
+        std::vector<std::string> group_patterns;
+        int i = 1;
+        std::string current_pattern;
+        while(i < pattern.size() && pattern.at(i) != ')'){
+            if(pattern.at(i) == '|'){
+                group_patterns.push_back(current_pattern);
+                current_pattern = "";
+            } else {
+                current_pattern += pattern.at(i);
+            }
+            i++;
+        }
+        if(i >= pattern.size())
+            throw std::runtime_error("Unterminated group");
+        group_patterns.push_back(current_pattern);
+
+        for(std::string group_pattern : group_patterns){
+            if(match_here(text, group_pattern + pop_head(pattern, i + 1)))
+                return true;
+        }
+        return false;
     }
     else if (pattern.at(0) == '[') {
         int i = 1;
@@ -47,13 +94,58 @@ bool match_here(const std::string& text, const std::string& pattern) {
         bool found = std::find(match_chars.begin(), match_chars.end(), text.at(0)) != match_chars.end();
         if (found != neg)
             return match_here(pop_head(text), pop_head(pattern, i + 1));
+        std::cout << "here";
         return false;
     }
-    else if (pattern.at(0) == '+') {
-        return match_here(text, pop_head(pattern)) || match_here(pop_head(text), pattern);
-    }
+    // else if (pattern.size() > 2 && pattern.at(0) == '.' && pattern.at(1) == '+' && pattern.at(2) == '?') {
+    //     if (text.empty()) return false;
 
-    if (!text.empty() && text.at(0) == pattern.at(0))
+    //     // Lazy approach: consume minimally, then expand if needed
+    //     for (int i = 1; i <= text.size(); ++i) {
+    //         if (match_here(text.substr(i), pop_head(pattern, 3))) {
+    //             return true;
+    //         }
+    //     }
+    //     return false;
+    // }
+    else if (pattern.size() > 1 && pattern.at(1) == '+') {
+        char c = pattern.at(0);
+
+        // Special case: .+ should match any sequence of 1+ chars
+        if (c == '.') {
+            std::cout << ". case";
+            if (text.empty()) return false;
+            // Greedy: try all possible lengths
+            for (int i = text.size(); i > 0; --i) {
+                if (match_here(text.substr(i), pop_head(pattern, 2))) {
+                    std::cout << "ok";
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // For literal a+
+        if (text.empty() || text.at(0) != c) return false;
+
+        int i = 1;
+        while (i < text.size() && text.at(i) == c) {
+            i++;
+        }
+
+        // Try to match after consuming all occurrences (backtrack)
+        do {
+            if (match_here(text.substr(i), pop_head(pattern, 2))) {
+                return true;
+            }
+        } while (--i >= 1);
+
+        return false;
+    }
+    else if (pattern.at(0) == '.') {
+        return match_here(pop_head(text), pop_head(pattern));
+    }
+    else if (!text.empty() && text.at(0) == pattern.at(0))
         return match_here(pop_head(text), pop_head(pattern));
     return false;
 }
