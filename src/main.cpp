@@ -57,6 +57,7 @@ bool match_here(const std::string& text, const std::string& pattern) {
         }
     }
     else if(pattern.at(0) == '('){
+        std::cout<<"group case";
         std::vector<std::string> group_patterns;
         int i = 1;
         std::string current_pattern;
@@ -193,30 +194,40 @@ int main(int argc, char* argv[]) {
     if(argc == 4) {
         std::string filename = argv[3];
         std::ifstream file(filename);
-        if(!file.is_open()) {
-            std::cerr << "Could not open file:" << filename << std::endl;
-            return 1;
+        if (!file.is_open()) {
+            std::cerr << "Could not open file: " << filename << std::endl;
+            return 1;   
         }
-
-        if(!std::getline(file, input_line)) {
-            return 1;
+        int matches = 0;
+        while (std::getline(file, input_line)) {
+            try {
+                if (match_pattern(input_line, pattern)) {
+                    std::cout << input_line << std::endl;
+                    matches++;
+                }
+            } catch (const std::runtime_error& e) {
+                std::cerr << e.what() << std::endl;
+                return 1;
+            }
         }
         file.close();
-    } else {
-        std::getline(std::cin, input_line);
+        return matches > 0 ? 0 : 1;
     }
-   
-    try {
-        if (match_pattern(input_line, pattern)) {
-            std::cout << input_line << std::endl;
-            return 0;
-        } else {
-            // std::cout << "1" << std::endl;
+    else{
+        std::cout<<"here";
+        std::getline(std::cin, input_line);
+        try {
+            if (match_pattern(input_line, pattern)) {
+                std::cout << input_line << std::endl;
+                return 0;
+            } else {
+                // std::cout << "1" << std::endl;
+                return 1;
+            }
+        } catch (const std::runtime_error& e) {
+            std::cerr << e.what() << std::endl;
             return 1;
         }
-    } catch (const std::runtime_error& e) {
-        std::cerr << e.what() << std::endl;
-        return 1;
     }
 }
 
