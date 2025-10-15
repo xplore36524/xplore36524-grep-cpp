@@ -171,8 +171,8 @@ int main(int argc, char* argv[]) {
     // You can use print statements as follows for debugging, they'll be visible when running tests.
     std::cerr << "Logs from your program will appear here" << std::endl;
 
-    if (argc != 3 && argc != 4) {
-        std::cerr << "Expected two or three arguments" << std::endl;
+    if (argc < 3) {
+        std::cerr << "Expected at least 2 arguments" << std::endl;
         return 1;
     }
 
@@ -212,6 +212,32 @@ int main(int argc, char* argv[]) {
         }
         file.close();
         return matches > 0 ? 0 : 1;
+    }
+    // multiple files case
+    else if(argc >4) {
+        for(int file_index = 3; file_index < argc; file_index++) {
+            std::string filename = argv[file_index];
+            std::ifstream file(filename);
+            if (!file.is_open()) {
+                std::cerr << "Could not open file: " << filename << std::endl;
+                return 1;   
+            }
+            int matches = 0;
+            while (std::getline(file, input_line)) {
+                try {
+                    if (match_pattern(input_line, pattern)) {
+                        std::cout << filename << ":" << input_line << std::endl;
+                        matches++;
+                    }
+                } catch (const std::runtime_error& e) {
+                    std::cerr << e.what() << std::endl;
+                    return 1;
+                }
+            }
+            file.close();
+            if(matches > 0) return 0;
+        }
+        return 1;
     }
     else{
         std::cout<<"here";
