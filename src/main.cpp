@@ -3,6 +3,9 @@
 #include <vector>
 #include <string>
 #include <fstream>
+#include <filesystem>
+
+namespace fs = std::filesystem;
 
 std::string pop_head(const std::string& text, int amount = 1) {
     return text.substr(amount, text.length() - amount);
@@ -163,6 +166,41 @@ bool match_pattern(std::string input_line, const std::string& pattern) {
 
 }
 
+int helper_function_for_recursive(const std::string& pattern, const std::string& directory) {
+    int total_matches = 0;
+    try {
+        for (const auto& entry : fs::recursive_directory_iterator(directory)) {
+            if (entry.is_regular_file()) {
+                std::ifstream file(entry.path());
+                if (!file.is_open()) {
+                    std::cerr << "Could not open file: " << entry.path() << std::endl;
+                    continue;   
+                }
+                std::string input_line;
+                while (std::getline(file, input_line)) {
+                    try {
+                        if (match_pattern(input_line, pattern)) {
+                            std::cout << entry.path().string() << ":" << input_line << std::endl;
+                            total_matches++;
+                        }
+                    } catch (const std::runtime_error& e) {
+                        std::cerr << e.what() << std::endl;
+                        return 0;
+                    }
+                }
+                file.close();
+            }
+            else {
+                total_matches += helper_function_for_recursive(pattern, entry.path().string());
+            }
+        }
+    } catch (const fs::filesystem_error& e) {
+        std::cerr << "Filesystem error: " << e.what() << std::endl;
+        return 0;
+    }
+    return total_matches;
+}
+
 int main(int argc, char* argv[]) {
     // Flush after every std::cout / std::cerr
     std::cout << std::unitbuf;
@@ -175,8 +213,16 @@ int main(int argc, char* argv[]) {
         std::cerr << "Expected at least 2 arguments" << std::endl;
         return 1;
     }
-
     std::string flag = argv[1];
+    // std::cout << "flag: " << flag << std::endl;
+    // -r case recursively search all files in a directory
+    if (flag == "-r") {
+        std::string pattern = argv[3];
+        std::string directory = argv[4];
+
+        int ans = helper_function_for_recursive(pattern, directory);
+        return ans > 0 ? 0 : 1;
+    }
     std::string pattern = argv[2];
     // std::string filename;
     // if (argc == 4) {
